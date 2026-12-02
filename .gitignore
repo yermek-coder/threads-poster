@@ -1,0 +1,14 @@
+.env
+*.env.local
+__pycache__/
+.venv/
+*.db
+*.sqlite*
+data/
+node_modules/
+.next/
+.DS_Store
+.env.server
+*.tsbuildinfo
+.env.deploy
+docs/SERVER.md

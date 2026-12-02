@@ -1,0 +1,13 @@
+# Server overlay: docker compose -f docker-compose.yml -f docker-compose.server.yml up -d
+services:
+  web:
+    container_name: threads-poster-web
+    ports: !reset []
+    networks:
+      - internal
+      - edge
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:?set EDGE_NETWORK in .env}
