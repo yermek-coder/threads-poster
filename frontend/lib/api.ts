@@ -8,6 +8,7 @@ export interface Account {
   token_expires_at: string | null;
   is_active: boolean;
   last_error: string | null;
+  scopes?: string | null;
   stats: { scheduled: number; published: number; failed: number };
 }
 
@@ -40,6 +41,78 @@ export interface Post {
 export interface PostList {
   items: Post[];
   total: number;
+}
+
+export type ParsedPostStatus = "pending" | "accepted" | "rejected_stage1" | "rejected_ai" | "error";
+
+export interface TopicCriterion {
+  name: string;
+  description: string;
+}
+
+export interface ParseTopic {
+  id: number;
+  name: string;
+  account_id: number | null;
+  account_username: string | null;
+  queries: string[];
+  search_type: "RECENT" | "TOP";
+  is_active: boolean;
+  interval_minutes: number;
+  quiet_start_hour: number | null;
+  quiet_end_hour: number | null;
+  min_length: number;
+  allow_quote_posts: boolean;
+  stop_words: string[];
+  reference_text: string;
+  embedding_threshold: number;
+  ai_enabled: boolean;
+  ai_prompt: string;
+  ai_criteria: TopicCriterion[];
+  last_run_at: string | null;
+  next_run_at: string | null;
+  last_status: string | null;
+  last_error: string | null;
+  last_run_stats: Record<string, number> | null;
+  stats: {
+    pending: number;
+    accepted: number;
+    rejected_stage1: number;
+    rejected_ai: number;
+    error: number;
+  };
+  is_running: boolean;
+  created_at: string;
+}
+
+export interface ParsedPost {
+  id: number;
+  topic_id: number;
+  topic_name: string | null;
+  threads_post_id: string;
+  author_username: string | null;
+  text: string;
+  permalink: string | null;
+  media_type: string | null;
+  is_reply: boolean;
+  is_quote_post: boolean;
+  post_timestamp: string | null;
+  matched_query: string | null;
+  status: ParsedPostStatus;
+  stage1_reason: string | null;
+  embedding_score: number | null;
+  ai_is_relevant: boolean | null;
+  ai_score: number | null;
+  ai_criteria_scores: Record<string, number> | null;
+  ai_intent: string | null;
+  ai_reasoning: string | null;
+  created_at: string;
+}
+
+export interface ParsedPostList {
+  items: ParsedPost[];
+  total: number;
+  intents: string[];
 }
 
 export class ApiError extends Error {

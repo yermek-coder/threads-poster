@@ -14,11 +14,20 @@ class Settings(BaseSettings):
     PUBLIC_BASE_URL: str = "http://localhost:3000"
     THREADS_APP_ID: str = ""
     THREADS_APP_SECRET: str = ""
-    THREADS_SCOPES: str = "threads_basic,threads_content_publish,threads_manage_replies"
+    THREADS_SCOPES: str = "threads_basic,threads_content_publish,threads_manage_replies,threads_keyword_search"
     DATABASE_URL: str = "sqlite:///./data/app.db"
     TZ_DISPLAY: str = "Asia/Almaty"
     # Not in SPEC: lets tests run the app without the background scheduler.
     SCHEDULER_ENABLED: bool = True
+
+    # Parser / DeepSeek / Embeddings
+    DEEPSEEK_API_KEY: str = ""
+    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
+    DEEPSEEK_MODEL: str = "deepseek-flash"
+    EMBEDDING_PROVIDER: str = "auto"  # "auto" | "fastembed" | "tfidf"
+    FASTEMBED_MODEL: str = "intfloat/multilingual-e5-small"
+    PARSER_MAX_AI_PER_RUN: int = 30
+    PARSER_MAX_PAGES: int = 3  # result pages per query while everything on them is new
 
     @field_validator("APP_PASSWORD", "SECRET_KEY")
     @classmethod

@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from .config import get_settings
 from .db import init_db
-from .routers import accounts, auth, posts
+from .routers import accounts, auth, parser, posts
 from .scheduler import recover_on_startup, start_scheduler, stop_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -34,3 +34,4 @@ def health():
 app.include_router(auth.router, prefix="/api")
 app.include_router(accounts.router, prefix="/api")
 app.include_router(posts.router, prefix="/api")
+app.include_router(parser.router, prefix="/api")

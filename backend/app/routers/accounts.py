@@ -26,6 +26,7 @@ def list_accounts(db: Session = Depends(get_db)):
         AccountOut(
             id=a.id, username=a.username, name=a.name, avatar_url=a.avatar_url,
             token_expires_at=a.token_expires_at, is_active=a.is_active, last_error=a.last_error,
+            scopes=a.scopes,
             stats=AccountStats(**counts.get(a.id, {})),
         )
         for a in accounts

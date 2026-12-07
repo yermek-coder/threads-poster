@@ -10,6 +10,7 @@ from .auth import decrypt_token, encrypt_token
 from .chains import previous_part
 from .db import SessionLocal, utcnow
 from .models import Account, Post
+from .parser_service import parse_due_topics
 from .threads_client import ThreadsAPIError, ThreadsClient, get_threads_client
 
 log = logging.getLogger("scheduler")
@@ -214,6 +215,9 @@ def start_scheduler() -> None:
     _scheduler.add_job(refresh_tokens, "interval", hours=24, id="refresh_tokens",
                        max_instances=1, coalesce=True,
                        next_run_time=datetime.now(timezone.utc) + timedelta(minutes=1))
+    _scheduler.add_job(parse_due_topics, "interval", seconds=60, id="parse_topics",
+                       max_instances=1, coalesce=True,
+                       next_run_time=datetime.now(timezone.utc) + timedelta(seconds=15))
     _scheduler.start()
     log.info("scheduler started")
 

@@ -28,7 +28,8 @@ SECRET_KEY=              # для подписи сессии и Fernet-шифр
 PUBLIC_BASE_URL=https://threads.example.com   # без слеша в конце
 THREADS_APP_ID=
 THREADS_APP_SECRET=
-THREADS_SCOPES=threads_basic,threads_content_publish,threads_manage_replies
+THREADS_SCOPES=threads_basic,threads_content_publish,threads_manage_replies,threads_keyword_search
+DEEPSEEK_API_KEY=        # для AI-этапа парсера
 DATABASE_URL=sqlite:////data/app.db
 TZ_DISPLAY=Asia/Almaty   # только как дефолт для UI
 ```
@@ -119,3 +120,17 @@ Redirect URI = `${PUBLIC_BASE_URL}/api/auth/threads/callback`.
   `restart: unless-stopped`, healthchecks.
 - `docker-compose.server.yml` (overlay для сервера): web получает `container_name: threads-poster-web`, `ports: !reset []`,
   и дополнительно сеть external `edge` (name из `EDGE_NETWORK`). Запуск: `docker compose -f docker-compose.yml -f docker-compose.server.yml up -d`.
+
+## Парсер
+- Темы (`parse_topics`): поисковые запросы, аккаунт, интервал, окно тишины (в `TZ_DISPLAY`), фильтры, промпт и критерии.
+  Планировщик раз в минуту запускает активные темы, у которых подошло время.
+- Поиск: `GET /v1.0/keyword_search`, до `PARSER_MAX_PAGES` (3) страниц на запрос, пока на странице всё новое.
+  Лимит Meta: 2200 запросов за 24 часа на пользователя. Нужно право `threads_keyword_search`; без одобрения Meta
+  поиск идёт только по постам самого аккаунта. После смены `THREADS_SCOPES` аккаунты надо переподключить.
+- Этап 1 (без AI): ответы, длина, цитаты, дубли текста, стоп-слова и regex, опционально похожесть на эталон
+  (по словам и их частям; порог 0 = выключено). Для казахского нет морфологии, слова сравниваются в точной форме.
+- Этап 2 (DeepSeek, `DEEPSEEK_MODEL`, thinking выключен): прошедшие этап 1 сохраняются как `pending` и
+  классифицируются, не больше `PARSER_MAX_AI_PER_RUN` за запуск; остаток ждёт следующего. Если API недоступен,
+  посты остаются `pending`; плохой ответ на конкретный пост — `error`, до 3 попыток.
+- Удаление и очистка постов оставляют запись `deleted` без содержимого, чтобы пост не нашёлся снова.
+- `POST /api/parser/topics/{id}/run` отвечает 202 и работает в фоне; UI следит за `is_running`.

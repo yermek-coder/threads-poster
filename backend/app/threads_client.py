@@ -26,6 +26,13 @@ class ThreadsAPIError(Exception):
         return f"{self.message} (code {self.code})" if self.code is not None else self.message
 
 
+class ThreadsRateLimitError(ThreadsAPIError):
+    """Raised when Threads Graph API returns HTTP 429 or a rate-limit error code."""
+
+
+RATE_LIMIT_CODES = {4, 17, 32, 613}
+
+
 class ThreadsClient:
     def __init__(self, timeout: float = 30.0):
         self.settings = get_settings()
@@ -46,19 +53,25 @@ class ThreadsClient:
             err = body.get("error") if isinstance(body, dict) else None
             if isinstance(err, dict):
                 code = err.get("code")
-                raise ThreadsAPIError(
-                    str(err.get("error_user_msg") or err.get("message") or "Unknown error"),
-                    int(code) if isinstance(code, (int, str)) and str(code).isdigit() else None,
-                )
+                parsed_code = int(code) if isinstance(code, (int, str)) and str(code).isdigit() else None
+                msg = str(err.get("error_user_msg") or err.get("message") or "Unknown error")
+                if resp.status_code == 429 or parsed_code in RATE_LIMIT_CODES:
+                    raise ThreadsRateLimitError(msg, parsed_code)
+                raise ThreadsAPIError(msg, parsed_code)
             if isinstance(err, str):
+                if resp.status_code == 429:
+                    raise ThreadsRateLimitError(err, 429)
                 raise ThreadsAPIError(err)
             if isinstance(body, dict) and body.get("error_message"):
                 # OAuth endpoints answer {"error_type", "code", "error_message"}.
                 code = body.get("code")
-                raise ThreadsAPIError(
-                    str(body["error_message"]),
-                    int(code) if isinstance(code, (int, str)) and str(code).isdigit() else None,
-                )
+                parsed_code = int(code) if isinstance(code, (int, str)) and str(code).isdigit() else None
+                msg = str(body["error_message"])
+                if resp.status_code == 429 or parsed_code in RATE_LIMIT_CODES:
+                    raise ThreadsRateLimitError(msg, parsed_code)
+                raise ThreadsAPIError(msg, parsed_code)
+            if resp.status_code == 429:
+                raise ThreadsRateLimitError("Rate limit exceeded (HTTP 429)", 429)
             raise ThreadsAPIError(f"HTTP {resp.status_code}")
         if not isinstance(body, dict):
             raise ThreadsAPIError(f"Unexpected response (HTTP {resp.status_code})")
@@ -145,6 +158,34 @@ class ThreadsClient:
         return {
             "quota_usage": item.get("quota_usage"),
             "quota_total": (item.get("config") or {}).get("quota_total"),
+        }
+
+    # --- keyword search (parser) ---------------------------------------------
+
+    def keyword_search(
+        self,
+        token: str,
+        query: str,
+        search_type: str = "RECENT",
+        limit: int = 25,
+        after: str | None = None,
+    ) -> dict[str, Any]:
+        st = search_type.upper() if search_type else "RECENT"
+        if st not in ("RECENT", "TOP"):
+            st = "RECENT"
+        params: dict[str, Any] = {
+            "q": query,
+            "search_type": st,
+            "fields": "id,text,media_type,permalink,timestamp,username,is_quote_post,is_reply",
+            "limit": min(max(int(limit), 1), 100),
+            "access_token": token,
+        }
+        if after:
+            params["after"] = after
+        body = self._request("GET", f"{API}/keyword_search", params=params)
+        return {
+            "data": body.get("data") or [],
+            "paging": body.get("paging") or {},
         }
 
 

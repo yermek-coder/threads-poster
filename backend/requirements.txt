@@ -8,3 +8,5 @@ APScheduler==3.11.3
 httpx==0.29.0
 cryptography==50.0.2
 itsdangerous==2.2.0
+pymorphy3==2.0.6
+snowballstemmer==3.2.1

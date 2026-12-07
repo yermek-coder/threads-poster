@@ -54,6 +54,8 @@ def _make_engine(url: str):
         cur.execute("PRAGMA foreign_keys=ON")
         cur.execute("PRAGMA busy_timeout=30000")
         cur.close()
+        # SQLite's own LIKE/lower() ignore case for ASCII only.
+        dbapi_conn.create_function("casefold", 1, lambda v: v.casefold() if v else v, deterministic=True)
 
     return eng
 
@@ -88,3 +90,6 @@ def _add_missing_columns() -> None:
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_posts_root_id ON posts (root_id)"))
         if "position" not in have:
             conn.execute(text("ALTER TABLE posts ADD COLUMN position INTEGER NOT NULL DEFAULT 0"))
+        parsed = {c["name"] for c in inspect(conn).get_columns("parsed_posts")}
+        if "ai_attempts" not in parsed:
+            conn.execute(text("ALTER TABLE parsed_posts ADD COLUMN ai_attempts INTEGER NOT NULL DEFAULT 0"))

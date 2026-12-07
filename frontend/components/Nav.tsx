@@ -8,6 +8,7 @@ import { api, setUnauthorizedHandler } from "@/lib/api";
 const LINKS = [
   { href: "/queue", label: "Очередь" },
   { href: "/planner", label: "Планер" },
+  { href: "/parser", label: "Парсер" },
   { href: "/accounts", label: "Аккаунты" },
 ];
 
